@@ -1954,7 +1954,7 @@ func (dm *dpkgManager) unpackAndMergeUpdates(ctx context.Context, updates unvers
 	} else {
 		dpkgdb = updated.Run(
 			llb.Args([]string{
-				`bash`, `-xec`, `
+				bashName, `-xec`, `
                             rm -rf /var/lib/dpkg/info
                             mkdir -p /var/lib/dpkg/info
 

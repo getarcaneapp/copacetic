@@ -17,8 +17,10 @@ type indexLookupError struct {
 	source *buildkit.ImageSource
 }
 
-// Error has a pointer receiver so only *indexLookupError is an error; the
-// marker is always created, wrapped and matched by pointer.
+// Error is declared on the pointer so that only *indexLookupError is an error.
+// The embedded error would otherwise promote Error to the value type too, and an
+// error value and its pointer would then be distinct, comparing unequal under
+// errors.Is. go vet reports that for %w operands (golang/go#61342).
 func (err *indexLookupError) Error() string { return err.error.Error() }
 
 func (err *indexLookupError) Unwrap() error { return err.error }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
 	"runtime"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/common"
+	"getarcane.dev/copacetic/internal/ocilayout"
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/vex"
 	"github.com/distribution/reference"
@@ -162,6 +164,10 @@ func patchPreparedMultiPlatformImage(
 	log.Debugf("Handling platform specific errors with ignore-errors=%t", ignoreError)
 
 	if err := rejectPatchedOCITargets(ctx, opts.OCISource, platforms); err != nil {
+		return err
+	}
+	ociDirAtomic, err := checkOCIDir(opts)
+	if err != nil {
 		return err
 	}
 
@@ -613,6 +619,9 @@ func patchPreparedMultiPlatformImage(
 				return err
 			}
 		}
+		if opts.OCISource == nil {
+			exportOpts.Atomic = ociDirAtomic && !pathExists(opts.OCIDir)
+		}
 		if err := buildkit.CreateOCILayoutFromResultsWithContext(ctx,
 			opts.OCIDir,
 			patchResults,
@@ -628,6 +637,40 @@ func patchPreparedMultiPlatformImage(
 		return writeOCIVEX(ctx, opts, resultsInPlatformOrder(platforms, patchResults), patchedImageName.String())
 	}
 	return nil
+}
+
+// checkOCIDir runs before any platform is patched. For the --oci-dir export
+// of a named image, it rejects a path that is not a directory of its own, such
+// as "." or a parent of the current directory, and decides whether the export
+// can be staged beside --oci-dir and published with a no-replace rename, so
+// that a failed, timed out or canceled export never leaves a partial layout
+// there. Otherwise, for example for an existing directory, a mount point, or a
+// filesystem without that rename, the export writes into --oci-dir next to
+// what it holds and removes what it added if it fails. Layout input is always
+// published atomically and is not checked here.
+func checkOCIDir(opts *types.Options) (bool, error) {
+	if opts.OCIDir == "" || opts.Push || opts.OCISource != nil {
+		return false, nil
+	}
+	if err := ocilayout.ValidateOutputDirectory(opts.OCIDir); err != nil {
+		return false, err
+	}
+	staged, reason := buildkit.CanPublishOCILayoutAtomically(opts.OCIDir)
+	if staged {
+		log.Debugf("The OCI layout will be staged beside %s and published once complete", opts.OCIDir)
+	} else {
+		log.Debugf("The OCI layout will be written into %s in place: %v", opts.OCIDir, reason)
+	}
+	return staged, nil
+}
+
+// pathExists reports whether anything exists at path. The --oci-dir export
+// writes in place if something, such as a VEX document, a working folder or
+// TMPDIR inside it, or another bulk job, created --oci-dir after
+// checkOCIDir checked it.
+func pathExists(path string) bool {
+	_, err := os.Lstat(path)
+	return !os.IsNotExist(err)
 }
 
 // resolveOCIReportDirPlatform matches a report in a report directory to a
