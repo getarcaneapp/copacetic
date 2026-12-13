@@ -57,9 +57,12 @@ func TestGetDockerTransport(t *testing.T) {
 				}
 			}
 
-			_, err := getDockerTransport(tt.addr)
+			cli, err := getDockerClient(tt.addr)
+			if cli != nil {
+				_ = cli.Close()
+			}
 			if (err != nil) != tt.wantErr {
-				t.Errorf("getDockerTransport() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("getDockerClient() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 		})

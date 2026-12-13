@@ -8,16 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
 	"path"
 	"strings"
 
-	"github.com/cpuguy83/go-docker/transport"
-	"github.com/cpuguy83/go-docker/version"
 	"github.com/moby/buildkit/client/connhelper"
+	dockerClient "github.com/moby/moby/client"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -29,16 +27,21 @@ func init() {
 func Docker(u *url.URL) (*connhelper.ConnectionHelper, error) {
 	return &connhelper.ConnectionHelper{
 		ContextDialer: func(ctx context.Context, _ string) (net.Conn, error) {
-			tr, err := getDockerTransport(path.Join(u.Host, u.Path))
+			cli, err := getDockerClient(path.Join(u.Host, u.Path))
 			if err != nil {
 				return nil, err
 			}
-			return tr.DoRaw(ctx, http.MethodPost, version.Join(ctx, "/grpc"), transport.WithUpgrade("h2c"))
+			conn, err := cli.DialHijack(ctx, "/grpc", "h2c", nil)
+			if err != nil {
+				_ = cli.Close()
+				return nil, err
+			}
+			return conn, nil
 		},
 	}, nil
 }
 
-func getDockerTransport(addr string) (transport.Doer, error) {
+func getDockerClient(addr string) (*dockerClient.Client, error) {
 	if addr == "" {
 		addr = os.Getenv("DOCKER_HOST")
 	}
@@ -47,7 +50,7 @@ func getDockerTransport(addr string) (transport.Doer, error) {
 		addr, err = AddrFromDockerContext()
 		if err != nil {
 			if errors.Is(err, errNoDockerContext) {
-				return transport.DefaultTransport()
+				return dockerClient.New(dockerClient.FromEnv)
 			}
 			return nil, fmt.Errorf("error getting docker context: %w", err)
 		}
@@ -55,13 +58,21 @@ func getDockerTransport(addr string) (transport.Doer, error) {
 
 	if !strings.Contains(addr, ":/") {
 		// This is probably a docker context name
-		var err error
-		addr, err = addrFromContext(addr)
+		resolved, err := addrFromContext(addr)
 		if err != nil {
 			log.WithError(err).WithField("docker context", addr).Debug("Error getting docker context, assuming connection string")
+		} else if resolved != "" {
+			addr = resolved
 		}
 	}
-	return transport.FromConnectionString(addr)
+	opts := []dockerClient.Opt{dockerClient.FromEnv}
+	if addr != "" {
+		if _, err := url.Parse(addr); err != nil {
+			return nil, fmt.Errorf("invalid docker host %q: %w", addr, err)
+		}
+		opts = append(opts, dockerClient.WithHost(addr))
+	}
+	return dockerClient.New(opts...)
 }
 
 var errNoDockerContext = fmt.Errorf("no docker context found")

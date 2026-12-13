@@ -2,6 +2,7 @@ package imageloader
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit/connhelpers"
 	dockerClient "github.com/moby/moby/client"
 	log "github.com/sirupsen/logrus"
+	kitdocker "kit.getarcane.app/docker"
 )
 
 // dockerAPIClient defines the interface for Docker client operations needed by dockerLoader.
@@ -56,22 +58,18 @@ func (d *dockerLoader) Load(ctx context.Context, tar io.Reader, _ string) error 
 	}
 	defer resp.Close()
 
-	scanner := bufio.NewScanner(resp)
-	lastLine := ""
-	for scanner.Scan() {
-		line := scanner.Text()
-		lastLine = line
-		log.Debugf("ImageLoad response stream: %s", line)
-	}
-	if err := scanner.Err(); err != nil {
-		log.Warnf("error reading ImageLoad response: %v", err)
+	var buf bytes.Buffer
+	if err := kitdocker.RenderJSONMessageStream(io.TeeReader(resp, &buf), io.Discard); err != nil {
+		return fmt.Errorf("ImageLoad error: %w", err)
 	}
 
-	if lastLine != "" {
+	// RenderJSONMessageStream checks errorDetail; also surface legacy top-level "error" fields.
+	scanner := bufio.NewScanner(&buf)
+	for scanner.Scan() {
 		var jsonResp struct {
 			Error string `json:"error"`
 		}
-		if err := json.Unmarshal([]byte(lastLine), &jsonResp); err == nil && jsonResp.Error != "" {
+		if err := json.Unmarshal(scanner.Bytes(), &jsonResp); err == nil && jsonResp.Error != "" {
 			return fmt.Errorf("ImageLoad error: %s", jsonResp.Error)
 		}
 	}

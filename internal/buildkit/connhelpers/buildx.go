@@ -16,12 +16,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/cpuguy83/dockercfg"
-	"github.com/cpuguy83/go-docker"
-	"github.com/cpuguy83/go-docker/container"
-	"github.com/cpuguy83/go-docker/errdefs"
+	"github.com/containerd/errdefs"
+	"github.com/docker/cli/cli/config"
 	"github.com/moby/buildkit/client/connhelper"
+	dockerClient "github.com/moby/moby/client"
 	log "github.com/sirupsen/logrus"
+	kitdocker "kit.getarcane.app/docker"
 )
 
 func init() {
@@ -245,18 +245,13 @@ func buildxContextDialer(builder string) func(context.Context, string) (net.Conn
 			return buildxDialStdio(ctx, builder)
 		}
 
-		configPath, err := dockercfg.ConfigPath()
-		if err != nil {
-			return nil, err
-		}
-
 		if builder == "" {
 			// Standard env for setting a buildx builder name to use
 			// This is used by buildx so we should use it too.
 			builder = os.Getenv("BUILDX_BUILDER")
 		}
 
-		base := filepath.Join(filepath.Dir(configPath), "buildx")
+		base := filepath.Join(config.Dir(), "buildx")
 		if builder == "" {
 			dt, err := os.ReadFile(filepath.Join(base, "current"))
 			if err != nil {
@@ -316,41 +311,52 @@ func buildxContextDialer(builder string) func(context.Context, string) (net.Conn
 }
 
 func containerContextDialer(ctx context.Context, host, name string) (net.Conn, error) {
-	tr, err := getDockerTransport(host)
+	cli, err := getDockerClient(host)
 	if err != nil {
 		return nil, err
 	}
 
-	cli := docker.NewClient(docker.WithTransport(tr))
-	c := cli.ContainerService().NewContainer(ctx, name)
-
-	conn1, conn2 := net.Pipe()
-	ep, err := c.Exec(ctx, container.WithExecCmd("buildctl", "dial-stdio"), func(cfg *container.ExecConfig) {
-		cfg.Stdin = conn1
-		cfg.Stdout = conn1
-		cfg.Stderr = conn1
-	})
+	execOpts := dockerClient.ExecCreateOptions{
+		Cmd:          []string{"buildctl", "dial-stdio"},
+		AttachStdin:  true,
+		AttachStdout: true,
+		AttachStderr: true,
+	}
+	execCreate, err := cli.ExecCreate(ctx, name, execOpts)
 	if err != nil {
 		if errdefs.IsNotFound(err) {
+			_ = cli.Close()
 			return nil, fmt.Errorf("could not find container %s: %w", name, err)
 		}
-		if err2 := c.Start(ctx); err2 != nil {
-			return nil, err
+		if _, err2 := cli.ContainerStart(ctx, name, dockerClient.ContainerStartOptions{}); err2 != nil {
+			_ = cli.Close()
+			return nil, err2
 		}
 
-		ep, err = c.Exec(ctx, container.WithExecCmd("buildctl", "dial-stdio"), func(cfg *container.ExecConfig) {
-			cfg.Stdin = conn1
-			cfg.Stdout = conn1
-			cfg.Stderr = conn1
-		})
+		execCreate, err = cli.ExecCreate(ctx, name, execOpts)
 		if err != nil {
+			_ = cli.Close()
 			return nil, err
 		}
 	}
 
-	if err := ep.Start(ctx); err != nil {
-		return nil, fmt.Errorf("could not start exec proxy: %w", err)
+	attach, err := cli.ExecAttach(ctx, execCreate.ID, dockerClient.ExecAttachOptions{})
+	if err != nil {
+		_ = cli.Close()
+		return nil, fmt.Errorf("could not attach exec proxy: %w", err)
 	}
+
+	conn1, conn2 := net.Pipe()
+	go func() {
+		_, _ = io.Copy(attach.Conn, conn1)
+		_ = attach.CloseWrite()
+	}()
+	go func() {
+		_ = kitdocker.WaitStdCopy(kitdocker.StartStdCopy(attach.Reader, conn1, conn1))
+		attach.Close()
+		_ = conn1.Close()
+		_ = cli.Close()
+	}()
 
 	return conn2, nil
 }

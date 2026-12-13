@@ -74,8 +74,8 @@ func TestDockerLoader_Load_BodyScanError(t *testing.T) {
 	ldr := &dockerLoader{cli: mockCli}
 
 	err := ldr.Load(ctx, bytes.NewReader([]byte("dummy_tar_data")), "unused-image-ref")
-	if err != nil {
-		t.Fatalf("(*dockerLoader).Load expected to return nil on scanner error (error is logged, not returned), got: %v", err)
+	if !errors.Is(err, scanErr) {
+		t.Fatalf("expected error wrapping '%v', got: %v", scanErr, err)
 	}
 }
 
@@ -89,8 +89,8 @@ func TestDockerLoader_Load_NonJsonInLastLine(t *testing.T) {
 	ldr := &dockerLoader{cli: mockCli}
 
 	err := ldr.Load(ctx, bytes.NewReader([]byte("dummy_tar_data")), "unused-image-ref")
-	if err != nil {
-		t.Fatalf("(*dockerLoader).Load expected nil error when last line is not JSON, got: %v", err)
+	if err == nil {
+		t.Fatal("(*dockerLoader).Load expected error when stream is not valid JSON, got nil")
 	}
 }
 
