@@ -32,9 +32,9 @@ const (
 
 // createMultiPlatformManifest assembles a multi-platform index from the
 // per-platform results and pushes it to imageName. It builds the same index as
-// `docker buildx imagetools create --tag … img@sha256:d1 img@sha256:d2 …`, and
-// like that command it expects every referenced manifest to already exist in
-// imageName's repository.
+// `docker buildx imagetools create --tag … img@sha256:d1 img@sha256:d2 …`.
+// Preserved platforms that live in another repository are copied into
+// imageName's repository before the index is pushed.
 func createMultiPlatformManifest(
 	ctx context.Context,
 	imageName reference.NamedTagged,
@@ -85,6 +85,13 @@ func createMultiPlatformManifest(
 		return fmt.Errorf("failed to digest manifest list: %w", err)
 	}
 
+	// Registries reject an index whose child manifests are not in the target
+	// repository ("blob unknown"). Patched platforms were already pushed there
+	// by BuildKit; preserved ones still point at the source repository.
+	if err := copyPreservedSources(ctx, items, ref.Context()); err != nil {
+		return err
+	}
+
 	log.Infof("Successfully created manifest list, pushing to %s", imageName.String())
 	err = remote.Put(ref, &remote.Descriptor{
 		Descriptor: v1.Descriptor{
@@ -99,6 +106,43 @@ func createMultiPlatformManifest(
 	}
 
 	log.Infof("Successfully pushed multi-platform manifest list to %s", imageName.String())
+	return nil
+}
+
+// copyPreservedSources copies, by digest, every platform manifest (with its
+// blobs) that lives outside target into it.
+func copyPreservedSources(ctx context.Context, items []types.PatchResult, target name.Repository) error {
+	opts := []remote.Option{remote.WithAuthFromKeychain(authn.DefaultKeychain), remote.WithContext(ctx)}
+	copied := make(map[string]struct{}, len(items))
+	for _, it := range items {
+		if it.PatchedRef == nil || it.PatchedDesc == nil {
+			continue
+		}
+		src, err := name.ParseReference(it.PatchedRef.String())
+		if err != nil {
+			return fmt.Errorf("failed to parse source reference %s: %w", it.PatchedRef.String(), err)
+		}
+		if src.Context().Name() == target.Name() {
+			continue
+		}
+		srcDigest := src.Context().Digest(it.PatchedDesc.Digest.String())
+		if _, done := copied[srcDigest.String()]; done {
+			continue
+		}
+		log.Infof("Copying preserved platform %s to %s", srcDigest.String(), target.Name())
+		desc, err := remote.Get(srcDigest, opts...)
+		if err != nil {
+			return fmt.Errorf("failed to fetch preserved platform %s: %w", srcDigest.String(), err)
+		}
+		img, err := desc.Image()
+		if err != nil {
+			return fmt.Errorf("failed to read preserved platform %s: %w", srcDigest.String(), err)
+		}
+		if err := remote.Write(target.Digest(it.PatchedDesc.Digest.String()), img, opts...); err != nil {
+			return fmt.Errorf("failed to copy preserved platform %s to %s: %w", srcDigest.String(), target.Name(), err)
+		}
+		copied[srcDigest.String()] = struct{}{}
+	}
 	return nil
 }
 

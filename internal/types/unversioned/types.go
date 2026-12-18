@@ -35,25 +35,38 @@ func (m *UpdateManifest) CombinedSummary() *PatchSummary {
 	return s
 }
 
-// CombinedSummaryAfterPatch is CombinedSummary with the library vulnerabilities of
-// the packages that the language managers reported as not patched (erroredPackages)
-// counted as skipped instead of patched. Returns nil if no summary is available.
-func (m *UpdateManifest) CombinedSummaryAfterPatch(erroredPackages []string) *PatchSummary {
+// CombinedSummaryAfterPatch is CombinedSummary with the vulnerabilities of the
+// packages the patch reported as not patched counted as skipped instead of
+// patched. OS and language package failures are given separately, because a
+// name is unique only within its ecosystem. Returns nil if no summary is
+// available.
+func (m *UpdateManifest) CombinedSummaryAfterPatch(osErrored, langErrored []string) *PatchSummary {
 	s := m.CombinedSummary()
-	if s == nil || m.LibrarySummary == nil || len(erroredPackages) == 0 {
+	if s == nil {
 		return s
 	}
-	errored := make(map[string]struct{}, len(erroredPackages))
-	for _, name := range erroredPackages {
-		errored[name] = struct{}{}
-	}
-	// The report has one library update per vulnerability with a usable fix.
-	for i := range m.LangUpdates {
-		u := &m.LangUpdates[i]
-		if _, ok := errored[u.Name]; ok && u.FixedVersion != "" && s.Patched > 0 {
-			s.Patched--
-			s.Skipped++
+	// The report has one update per vulnerability with a usable fix.
+	skip := func(updates []UpdatePackage, erroredPackages []string) {
+		if len(erroredPackages) == 0 {
+			return
 		}
+		errored := make(map[string]struct{}, len(erroredPackages))
+		for _, name := range erroredPackages {
+			errored[name] = struct{}{}
+		}
+		for i := range updates {
+			u := &updates[i]
+			if _, ok := errored[u.Name]; ok && u.FixedVersion != "" && s.Patched > 0 {
+				s.Patched--
+				s.Skipped++
+			}
+		}
+	}
+	if m.OSSummary != nil {
+		skip(m.OSUpdates, osErrored)
+	}
+	if m.LibrarySummary != nil {
+		skip(m.LangUpdates, langErrored)
 	}
 	return s
 }
@@ -75,6 +88,9 @@ type OS struct {
 }
 
 type Config struct {
+	// OS is the operating system the scanned image's config declares, such as
+	// linux, when the scanner reports it.
+	OS      string `json:"os,omitempty"`
 	Arch    string `json:"arch"`
 	Variant string `json:"variant"`
 }
@@ -87,4 +103,30 @@ type UpdatePackage struct {
 	Type             string `json:"type"`
 	Class            string `json:"class"`
 	PkgPath          string `json:"pkgPath,omitempty"` // Path to package from Trivy report (e.g., "var/lib/ghost/versions/6.2.0/node_modules/@babel/runtime/package.json")
+	// AdvisoryFixedVersions retains the combined fixed-version expression reported for this
+	// specific advisory before target-version selection, so reporting and VEX attribution
+	// can prove whether an observed installed version actually satisfies this advisory.
+	AdvisoryFixedVersions string `json:"-"`
+}
+
+// TargetOutcomeStatus describes the observed outcome for a single language package target.
+type TargetOutcomeStatus string
+
+const (
+	TargetStatusVerified TargetOutcomeStatus = "verified"
+	TargetStatusFailed   TargetOutcomeStatus = "failed"
+	TargetStatusSkipped  TargetOutcomeStatus = "skipped"
+)
+
+// TargetOutcome records the positively observed result of attempting to patch a single
+// package instance (identified by Type, Name, and PkgPath).
+type TargetOutcome struct {
+	Type             string              `json:"type"`
+	Name             string              `json:"name"`
+	PkgPath          string              `json:"pkgPath,omitempty"`
+	InstalledVersion string              `json:"installedVersion,omitempty"`
+	SelectedVersion  string              `json:"selectedVersion,omitempty"`
+	ObservedVersion  string              `json:"observedVersion,omitempty"`
+	Status           TargetOutcomeStatus `json:"status"`
+	Reason           string              `json:"reason,omitempty"`
 }

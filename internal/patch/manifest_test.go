@@ -173,6 +173,45 @@ func TestCreateMultiPlatformManifest(t *testing.T) {
 	}
 }
 
+func TestCopyPreservedSources(t *testing.T) {
+	srcServer := httptest.NewServer(registry.New())
+	t.Cleanup(srcServer.Close)
+	dstServer := httptest.NewServer(registry.New())
+	t.Cleanup(dstServer.Close)
+	srcRepo := strings.TrimPrefix(srcServer.URL, "http://") + "/lib/app"
+	dstRepo := strings.TrimPrefix(dstServer.URL, "http://") + "/team/app"
+
+	srcNamed, desc := pushPlatformImage(t, srcRepo, "1", v1types.OCIManifestSchema1, "arm64", true)
+	target, err := name.NewRepository(dstRepo)
+	require.NoError(t, err)
+	dstDigest := target.Digest(desc.Digest.String())
+
+	t.Run("copies sources from another repository", func(t *testing.T) {
+		_, err := remote.Head(dstDigest)
+		require.Error(t, err, "child must be absent before the copy")
+
+		require.NoError(t, copyPreservedSources(context.Background(), []types.PatchResult{{PatchedRef: srcNamed, PatchedDesc: &desc}}, target))
+
+		_, err = remote.Head(dstDigest)
+		assert.NoError(t, err, "child must exist in the target repository after the copy")
+	})
+
+	t.Run("skips sources already in the target repository", func(t *testing.T) {
+		// This reference does not exist; copying it would fail.
+		missing, err := reference.ParseNamed(dstRepo + ":patched-arm64")
+		require.NoError(t, err)
+		other := ocispec.Descriptor{Digest: digest.FromString("missing")}
+		assert.NoError(t, copyPreservedSources(context.Background(), []types.PatchResult{{PatchedRef: missing, PatchedDesc: &other}}, target))
+	})
+
+	t.Run("reports copy failures", func(t *testing.T) {
+		missing, err := reference.ParseNamed(srcRepo + ":does-not-exist")
+		require.NoError(t, err)
+		other := ocispec.Descriptor{Digest: digest.FromString("missing")}
+		assert.Error(t, copyPreservedSources(context.Background(), []types.PatchResult{{PatchedRef: missing, PatchedDesc: &other}}, target))
+	})
+}
+
 func TestMultiPlatformIndexAnnotationsLineagePrecedence(t *testing.T) {
 	imageName, err := reference.ParseNormalizedNamed("registry.example.com/team/app:1.0-patched")
 	require.NoError(t, err)
