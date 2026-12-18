@@ -17,10 +17,10 @@ import (
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
 	"github.com/hashicorp/go-multierror"
-	rpmVer "github.com/knqyf263/go-rpm-version"
 	"github.com/moby/buildkit/client/llb"
 	ocispecs "github.com/opencontainers/image-spec/specs-go/v1"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/pkgver"
 )
 
 const (
@@ -89,7 +89,7 @@ func (st rpmDBType) String() string {
 	return "Undefined rpmDBType"
 }
 
-// Depending on go-rpm-version lib for RPM version comparison rules.
+// Depending on pkgver lib for RPM version comparison rules.
 func isValidRPMVersion(v string) bool { // nolint:revive
 	err := isValidVersion(v)
 	return err == nil
@@ -110,9 +110,8 @@ func isValidVersion(ver string) error {
 }
 
 func isLessThanRPMVersion(v1, v2 string) bool {
-	rpmV1 := rpmVer.NewVersion(v1)
-	rpmV2 := rpmVer.NewVersion(v2)
-	return rpmV1.LessThan(rpmV2)
+	c, err := pkgver.Compare[pkgver.RPM](v1, v2)
+	return err == nil && c < 0
 }
 
 // Map the target image OSType & OSVersion to an appropriate tooling image.

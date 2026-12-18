@@ -63,9 +63,9 @@ func TestIsLessThanAPKVersion(t *testing.T) {
 		{"less than without suffix", args{"1.0", "2.0"}, true},
 		{"equal without suffix", args{"2.0", "2.0"}, false},
 		{"greater than without suffix", args{"3.0", "2.0"}, false},
-		{"less than mixed suffixes", args{"1a_rc4_p5_b7-6-x86_64", "3a_rc4_p5_b7-6-x86_64"}, true},
-		{"equal mixed suffixes", args{"3a_rc4_p5_b7-6-x86_64", "3a_rc4_p5_b7-6-x86_64"}, false},
-		{"greater than mixed suffixes", args{"5a_rc4_p5_b7-6-x86_64", "3a_rc4_p5_b7-6-x86_64"}, false},
+		{"less than mixed suffixes", args{"1a_rc4_beta7_p5-r6", "3a_rc4_beta7_p5-r6"}, true},
+		{"equal mixed suffixes", args{"3a_rc4_beta7_p5-r6", "3a_rc4_beta7_p5-r6"}, false},
+		{"greater than mixed suffixes", args{"5a_rc4_beta7_p5-r6", "3a_rc4_beta7_p5-r6"}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

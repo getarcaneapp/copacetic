@@ -21,11 +21,11 @@ import (
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
 	"github.com/hashicorp/go-multierror"
-	debVer "github.com/knqyf263/go-deb-version"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	ocispecs "github.com/opencontainers/image-spec/specs-go/v1"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/pkgver"
 )
 
 //go:embed scripts/apt_get_download.sh
@@ -153,17 +153,16 @@ type parsedDPKGStatus struct {
 	heldPackages     map[string]struct{} // keyed by name[:architecture]
 }
 
-// Depending on go-deb-version lib for debian version comparison rules.
+// Depending on pkgver lib for debian version comparison rules.
 // See https://manpages.debian.org/testing/dpkg-dev/deb-version.7.en.html
 // describing format: "[epoch:]upstream-version[-debian-revision]".
 func isValidDebianVersion(v string) bool {
-	return debVer.Valid(v)
+	return pkgver.Valid[pkgver.Deb](v)
 }
 
 func isLessThanDebianVersion(v1, v2 string) bool {
-	debV1, _ := debVer.NewVersion(v1)
-	debV2, _ := debVer.NewVersion(v2)
-	return debV1.LessThan(debV2)
+	c, err := pkgver.Compare[pkgver.Deb](v1, v2)
+	return err == nil && c < 0
 }
 
 // Map the manager-detected target image OS type and version to an appropriate tooling image.
@@ -1180,15 +1179,10 @@ func dpkgCapabilitySatisfies(
 }
 
 func dpkgVersionSatisfies(actual, operator, required string) bool {
-	actualVersion, err := debVer.NewVersion(actual)
+	comparison, err := pkgver.Compare[pkgver.Deb](actual, required)
 	if err != nil {
 		return false
 	}
-	requiredVersion, err := debVer.NewVersion(required)
-	if err != nil {
-		return false
-	}
-	comparison := actualVersion.Compare(requiredVersion)
 	switch operator {
 	case "<<":
 		return comparison < 0

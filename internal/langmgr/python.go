@@ -16,10 +16,10 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	pep440 "github.com/aquasecurity/go-pep440-version"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/pkgver"
 )
 
 const (
@@ -102,24 +102,23 @@ func validatePythonVersion(version string) error {
 
 // isValidPythonVersion checks if a version string is a valid PEP440 version.
 func isValidPythonVersion(v string) bool {
-	_, err := pep440.Parse(v)
-	return err == nil
+	return pkgver.Valid[pkgver.PEP440](v)
 }
 
 // isLessThanPythonVersion compares two PEP440 version strings.
 // It returns true if v1 is less than v2, and false if there's an error.
 func isLessThanPythonVersion(v1, v2 string) bool {
-	ver1, err1 := pep440.Parse(v1)
+	ver1, err1 := pkgver.Parse[pkgver.PEP440](v1)
 	if err1 != nil {
 		log.Warnf("Error parsing Python version '%s': %v", v1, err1)
 		return false
 	}
-	ver2, err2 := pep440.Parse(v2)
+	ver2, err2 := pkgver.Parse[pkgver.PEP440](v2)
 	if err2 != nil {
 		log.Warnf("Error parsing Python version '%s': %v", v2, err2)
 		return false
 	}
-	return ver1.LessThan(ver2)
+	return ver1.Compare(ver2) < 0
 }
 
 // validVenvRootPattern restricts venv root paths to safe filesystem characters,
@@ -750,10 +749,10 @@ func (pm *pythonManager) validatePythonPackageVersions(
 				continue
 			}
 
-			vActual, _ := pep440.Parse(actualVersion)
-			vExpected, _ := pep440.Parse(expectedPkg.FixedVersion)
+			vActual, _ := pkgver.Parse[pkgver.PEP440](actualVersion)
+			vExpected, _ := pkgver.Parse[pkgver.PEP440](expectedPkg.FixedVersion)
 
-			if !vActual.Equal(vExpected) {
+			if vActual.Compare(vExpected) != 0 {
 				errMsg := fmt.Sprintf("package %s: expected version %s, but found %s",
 					expectedPkg.Name, expectedPkg.FixedVersion, actualVersion)
 				validationIssues = append(validationIssues, errMsg)
@@ -762,18 +761,18 @@ func (pm *pythonManager) validatePythonPackageVersions(
 			}
 		} else {
 			if expectedPkg.InstalledVersion != "" && isValidPythonVersion(expectedPkg.InstalledVersion) {
-				vActual, _ := pep440.Parse(actualVersion)
-				vInstalled, errInstalled := pep440.Parse(expectedPkg.InstalledVersion)
+				vActual, _ := pkgver.Parse[pkgver.PEP440](actualVersion)
+				vInstalled, errInstalled := pkgver.Parse[pkgver.PEP440](expectedPkg.InstalledVersion)
 				if errInstalled == nil {
 					switch {
-					case vActual.LessThan(vInstalled):
+					case vActual.Compare(vInstalled) < 0:
 						errMsg := fmt.Sprintf(
 							"package %s: upgraded to version %s, which is older than installed version %s",
 							expectedPkg.Name, actualVersion, expectedPkg.InstalledVersion)
 						validationIssues = append(validationIssues, errMsg)
 						failedPackages = append(failedPackages, expectedPkg.Name)
 						log.Warnf("%s", errMsg)
-					case vActual.Equal(vInstalled):
+					case vActual.Compare(vInstalled) == 0:
 						log.Infof("Package %s version %s remained unchanged after upgrade attempt.", expectedPkg.Name, actualVersion)
 					default:
 						log.Infof("Package %s successfully upgraded from %s to %s.",

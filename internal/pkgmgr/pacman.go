@@ -12,8 +12,8 @@ import (
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
 	"github.com/moby/buildkit/client/llb"
-	pacmanVer "github.com/parthivsaikia/go-pacman-version"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/pkgver"
 )
 
 type pacmanManager struct {
@@ -22,11 +22,12 @@ type pacmanManager struct {
 }
 
 func isValidPacmanVersion(v string) bool {
-	return pacmanVer.IsValid(v)
+	return pkgver.Valid[pkgver.Pacman](v)
 }
 
 func isLessThanPacmanVersion(v1, v2 string) bool {
-	return pacmanVer.LessThan(v1, v2)
+	c, err := pkgver.Compare[pkgver.Pacman](v1, v2)
+	return err == nil && c < 0
 }
 
 func pacmanReadResultsManifest(b []byte) ([]string, error) {

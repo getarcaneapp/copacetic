@@ -11,9 +11,9 @@ import (
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
 	"github.com/hashicorp/go-multierror"
-	apkVer "github.com/knqyf263/go-apk-version"
 	"github.com/moby/buildkit/client/llb"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/pkgver"
 )
 
 type apkManager struct {
@@ -21,15 +21,14 @@ type apkManager struct {
 	workingFolder string
 }
 
-// Depending on go-apk-version lib for APK version comparison rules.
+// Depending on pkgver lib for APK version comparison rules.
 func isValidAPKVersion(v string) bool {
-	return apkVer.Valid(v)
+	return pkgver.Valid[pkgver.APK](v)
 }
 
 func isLessThanAPKVersion(v1, v2 string) bool {
-	apkV1, _ := apkVer.NewVersion(v1)
-	apkV2, _ := apkVer.NewVersion(v2)
-	return apkV1.LessThan(apkV2)
+	c, err := pkgver.Compare[pkgver.APK](v1, v2)
+	return err == nil && c < 0
 }
 
 func apkReadResultsManifest(b []byte) ([]string, error) {
