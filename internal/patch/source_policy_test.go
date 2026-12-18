@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/types"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/sourcepolicy"
 	policytypes "github.com/moby/buildkit/sourcepolicy/pb"
 	"github.com/opencontainers/go-digest"
-	"github.com/stretchr/testify/require"
 )
 
 func TestPolicyImageReference(t *testing.T) {

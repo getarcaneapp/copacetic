@@ -18,9 +18,9 @@ import (
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"github.com/containerd/platforms"
 	"github.com/distribution/reference"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	log "github.com/sirupsen/logrus"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	buildkitclient "github.com/moby/buildkit/client"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"

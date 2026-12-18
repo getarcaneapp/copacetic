@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	v1types "github.com/google/go-containerregistry/pkg/v1/types"
-	"github.com/stretchr/testify/require"
 )
 
 func TestResolveImageSourceReconstructedManifest(t *testing.T) {

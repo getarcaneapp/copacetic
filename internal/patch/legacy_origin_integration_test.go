@@ -6,12 +6,12 @@ import (
 	"time"
 
 	"getarcane.dev/copacetic/internal/types"
+	"github.com/go-openapi/testify/v2/require"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/empty"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	v1types "github.com/google/go-containerregistry/pkg/v1/types"
-	"github.com/stretchr/testify/require"
 )
 
 // ConfigFile mutations derive their output manifest from this view, retaining

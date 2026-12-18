@@ -12,10 +12,10 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/Masterminds/semver/v3"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/semver"
 )
 
 const (
@@ -170,7 +170,7 @@ func isValidNodeVersion(v string) bool {
 	for _, part := range parts {
 		trimmed := strings.TrimSpace(part)
 		trimmed = strings.TrimPrefix(trimmed, "v")
-		if _, err := semver.NewVersion(trimmed); err == nil {
+		if _, err := semver.Parse(trimmed); err == nil {
 			return true // Found at least one valid version.
 		}
 	}
@@ -183,7 +183,7 @@ func cleanAndGetFirstVersion(v string) string {
 	for _, part := range parts {
 		trimmed := strings.TrimSpace(part)
 		trimmed = strings.TrimPrefix(trimmed, "v")
-		if _, err := semver.NewVersion(trimmed); err == nil {
+		if _, err := semver.Parse(trimmed); err == nil {
 			return trimmed // Return the first one that's valid.
 		}
 	}
@@ -197,12 +197,12 @@ func isLessThanNodeVersion(v1, v2 string) bool {
 	cleanV1 := cleanAndGetFirstVersion(v1)
 	cleanV2 := cleanAndGetFirstVersion(v2)
 
-	ver1, err1 := semver.NewVersion(cleanV1)
+	ver1, err1 := semver.Parse(cleanV1)
 	if err1 != nil {
 		log.Warnf("Error parsing Node version '%s' from '%s': %v", cleanV1, v1, err1)
 		return false
 	}
-	ver2, err2 := semver.NewVersion(cleanV2)
+	ver2, err2 := semver.Parse(cleanV2)
 	if err2 != nil {
 		log.Warnf("Error parsing Node version '%s' from '%s': %v", cleanV2, v2, err2)
 		return false

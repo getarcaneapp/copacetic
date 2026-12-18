@@ -15,6 +15,7 @@ import (
 
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/google/go-containerregistry/pkg/registry"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/empty"
@@ -23,7 +24,6 @@ import (
 	v1types "github.com/google/go-containerregistry/pkg/v1/types"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	"github.com/moby/buildkit/solver/pb"
-	"github.com/stretchr/testify/require"
 )
 
 func testLegacyGatewaySource(t *testing.T, ctx context.Context, original v1.Image, application map[string]string) {

@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/mocks"
+	"getarcane.dev/copacetic/internal/mocks/mock"
 	"getarcane.dev/copacetic/internal/types"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
@@ -19,8 +21,6 @@ import (
 	"github.com/opencontainers/go-digest"
 	specsgo "github.com/opencontainers/image-spec/specs-go"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 type originIndexGateway struct {

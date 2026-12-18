@@ -19,6 +19,7 @@ import (
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"github.com/distribution/reference"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/registry"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
@@ -35,7 +36,6 @@ import (
 	"github.com/moby/buildkit/solver/pb"
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/require"
 )
 
 // TestOriginRoundTrip needs a real host-networked BuildKit builder and the

@@ -16,8 +16,8 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/utils"
+	"github.com/go-openapi/testify/v2/require"
 	buildkitclient "github.com/moby/buildkit/client"
-	"github.com/stretchr/testify/require"
 )
 
 func TestPatchDiscoveryCancellation(t *testing.T) {

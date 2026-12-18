@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"github.com/distribution/reference"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client"
 	"github.com/opencontainers/go-digest"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"getarcane.dev/copacetic/internal/ocilayout"
 	"getarcane.dev/copacetic/internal/types"
@@ -143,7 +143,7 @@ func TestPatchPreparedMultiPlatformImageDefersOCISourceVEX(t *testing.T) {
 		{Platform: platformSpec("linux", "arm64", "")},
 	})
 	require.NoError(t, err)
-	assert.NoFileExists(t, vexPath)
+	assert.FileNotExists(t, vexPath)
 }
 
 // The output path does not exist, so any attempt to read it fails. VEX output
@@ -163,7 +163,7 @@ func TestWriteOCIVEXReadsOutputOnlyForEligibleResults(t *testing.T) {
 		{PatchedDesc: &ispec.Descriptor{Platform: platform}, VEX: &types.PlatformVEX{Updates: &unversioned.UpdateManifest{}}},
 	}
 	require.NoError(t, writeOCIVEX(t.Context(), opts, ineligible, "example.com/app:patched"))
-	assert.NoFileExists(t, vexPath)
+	assert.FileNotExists(t, vexPath)
 
 	eligible := append(slices.Clone(ineligible), types.PatchResult{
 		PatchedDesc: &ispec.Descriptor{Platform: platform},
@@ -195,7 +195,7 @@ func TestWriteOCIVEXRejectsOutputAlias(t *testing.T) {
 	require.ErrorContains(t, writeOCIVEX(t.Context(), opts, results, "registry.invalid/acme/output:patched"),
 		"must not be inside OCI layout output")
 
-	assert.NoFileExists(t, filepath.Join(root, "vex.json"))
+	assert.FileNotExists(t, filepath.Join(root, "vex.json"))
 	indexAfter, err := os.ReadFile(filepath.Join(root, "index.json"))
 	require.NoError(t, err)
 	assert.Equal(t, indexBefore, indexAfter)
@@ -281,7 +281,7 @@ func TestPatchRejectsUnusableOCIVEXDestinationBeforeExport(t *testing.T) {
 				BkAddr:         "tcp://127.0.0.1:1",
 			})
 			require.ErrorContains(t, err, tt.wantErr)
-			assert.NoDirExists(t, ociDir)
+			assert.DirNotExists(t, ociDir)
 		})
 	}
 }

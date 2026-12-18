@@ -16,6 +16,7 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/utils"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/google/go-containerregistry/pkg/registry"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/empty"
@@ -24,7 +25,6 @@ import (
 	v1types "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/require"
 )
 
 // Run against the actual Docker daemon selected by DOCKER_HOST. The owned

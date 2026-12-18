@@ -13,7 +13,7 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/stretchr/testify/require"
+	"github.com/go-openapi/testify/v2/require"
 )
 
 func testLocallyBuiltMultiSource(t *testing.T, ctx context.Context, application map[string]string) {

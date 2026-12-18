@@ -2,13 +2,14 @@ package utils
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 
-	"github.com/cenkalti/backoff/v4"
+	"github.com/cenkalti/backoff/v7"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -239,8 +240,8 @@ func CheckEOSL(osType, osVersion string) (bool, string, error) {
 			break
 		}
 		// Permanent errors should not be retried
-		if permanent, ok := err.(*backoff.PermanentError); ok {
-			err = permanent.Err
+		if errors.Is(err, backoff.ErrPermanent) {
+			err = errors.Unwrap(err)
 			break
 		}
 	}

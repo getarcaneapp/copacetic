@@ -7,9 +7,9 @@ import (
 
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/require"
 )
 
 func TestCommonOriginRequiresUnpatchedChildMetadata(t *testing.T) {

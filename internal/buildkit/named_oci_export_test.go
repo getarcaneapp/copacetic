@@ -11,14 +11,14 @@ import (
 	"strings"
 	"testing"
 
+	"getarcane.dev/copacetic/internal/types"
 	"github.com/distribution/reference"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"getarcane.dev/copacetic/internal/types"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 const namedOCIExportOutput = "example.com/acme/app:1.0-patched"
@@ -368,10 +368,10 @@ func TestInPlaceOCILayoutFailureKeepsExistingFiles(t *testing.T) {
 	for name, content := range userFiles {
 		assert.Equal(t, content, string(mustReadFile(t, filepath.Join(output, name))))
 	}
-	assert.NoFileExists(t, filepath.Join(output, ispec.ImageIndexFile))
-	assert.NoFileExists(t, filepath.Join(output, ispec.ImageLayoutFile))
+	assert.FileNotExists(t, filepath.Join(output, ispec.ImageIndexFile))
+	assert.FileNotExists(t, filepath.Join(output, ispec.ImageLayoutFile))
 	assert.Equal(t, []string{"aaaa"}, dirEntryNames(t, filepath.Join(output, "blobs", "sha256")))
-	assert.NoDirExists(t, filepath.Join(output, "blobs", "sha512"))
+	assert.DirNotExists(t, filepath.Join(output, "blobs", "sha512"))
 
 	// A layout that was already there is left as it was: the export writes
 	// its metadata last, so a failure never reaches it.
@@ -382,7 +382,7 @@ func TestInPlaceOCILayoutFailureKeepsExistingFiles(t *testing.T) {
 	})
 	require.ErrorIs(t, err, writeErr)
 	assert.Equal(t, "earlier index", string(mustReadFile(t, filepath.Join(output, ispec.ImageIndexFile))))
-	assert.NoFileExists(t, filepath.Join(output, "blobs", "sha256", "dddd"))
+	assert.FileNotExists(t, filepath.Join(output, "blobs", "sha256", "dddd"))
 
 	// A directory the export created is removed entirely.
 	created := filepath.Join(t.TempDir(), "output")
@@ -391,7 +391,7 @@ func TestInPlaceOCILayoutFailureKeepsExistingFiles(t *testing.T) {
 		return writeErr
 	})
 	require.ErrorIs(t, err, writeErr)
-	assert.NoDirExists(t, created)
+	assert.DirNotExists(t, created)
 }
 
 // A mixed export of patched and preserved platforms writes into an existing

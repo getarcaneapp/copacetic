@@ -4,14 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"getarcane.dev/copacetic/internal/mocks"
+	"getarcane.dev/copacetic/internal/mocks/mock"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"getarcane.dev/copacetic/internal/mocks"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 // The export solve must reuse the patch solve's validated results. A package

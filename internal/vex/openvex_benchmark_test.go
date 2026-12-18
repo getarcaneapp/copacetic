@@ -9,7 +9,6 @@ import (
 
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	openvex "github.com/openvex/go-vex/pkg/vex"
 )
 
 func BenchmarkOpenVexCreateVEXDocumentLargeManifest(b *testing.B) {
@@ -21,7 +20,7 @@ func BenchmarkOpenVexCreateVEXDocumentLargeManifest(b *testing.B) {
 	defer func() { now = backupNow }()
 
 	backupID := generateID
-	generateID = func(_ *openvex.VEX) (string, error) { return "https://openvex.dev/benchmark", nil }
+	generateID = func(_ *vexDocument) (string, error) { return "https://openvex.dev/benchmark", nil }
 	defer func() { generateID = backupID }()
 
 	b.ReportAllocs()
@@ -46,7 +45,7 @@ func BenchmarkTryOutputVexDocumentLargeManifest(b *testing.B) {
 	defer func() { now = backupNow }()
 
 	backupID := generateID
-	generateID = func(_ *openvex.VEX) (string, error) { return "https://openvex.dev/benchmark", nil }
+	generateID = func(_ *vexDocument) (string, error) { return "https://openvex.dev/benchmark", nil }
 	defer func() { generateID = backupID }()
 
 	b.ReportAllocs()

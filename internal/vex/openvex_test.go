@@ -6,8 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/openvex/go-vex/pkg/vex"
-
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/pkgmgr"
 	"getarcane.dev/copacetic/internal/types/unversioned"
@@ -26,7 +24,7 @@ func TestOpenVex_CreateVEXDocument(t *testing.T) {
 	now = func() time.Time { return expectedTime }
 
 	// mock id
-	generateID = func(_ *vex.VEX) (string, error) { return "https://openvex.dev/test", nil }
+	generateID = func(_ *vexDocument) (string, error) { return "https://openvex.dev/test", nil }
 
 	type args struct {
 		updates          *unversioned.UpdateManifest
@@ -216,7 +214,7 @@ func TestOpenVex_CreateVEXDocument_LangUpdates(t *testing.T) {
 	defer func() { now = backupNow }()
 
 	backupID := generateID
-	generateID = func(_ *vex.VEX) (string, error) { return "https://openvex.dev/langtest", nil }
+	generateID = func(_ *vexDocument) (string, error) { return "https://openvex.dev/langtest", nil }
 	defer func() { generateID = backupID }()
 
 	updates := &unversioned.UpdateManifest{
@@ -271,7 +269,7 @@ func TestOpenVex_PurlPerOSType(t *testing.T) {
 	now = func() time.Time { return expectedTime }
 	defer func() { now = backupNow }()
 	backupID := generateID
-	generateID = func(_ *vex.VEX) (string, error) { return "https://openvex.dev/purlos", nil }
+	generateID = func(_ *vexDocument) (string, error) { return "https://openvex.dev/purlos", nil }
 	defer func() { generateID = backupID }()
 
 	type tc struct {
@@ -337,7 +335,7 @@ func TestOpenVex_DistroQualifier(t *testing.T) {
 	now = func() time.Time { return time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC) }
 	defer func() { now = backupNow }()
 	backupID := generateID
-	generateID = func(_ *vex.VEX) (string, error) { return "https://openvex.dev/distro", nil }
+	generateID = func(_ *vexDocument) (string, error) { return "https://openvex.dev/distro", nil }
 	defer func() { generateID = backupID }()
 
 	// With OS.Version set — distro qualifier should appear.
@@ -441,5 +439,22 @@ func deepEqualJSON(a, b any) bool {
 		return true
 	default:
 		return a == b
+	}
+}
+
+func TestCanonicalIDMatchesGoVEX(t *testing.T) {
+	// Expected value produced by github.com/openvex/go-vex v0.2.10 GenerateCanonicalID.
+	ts := time.Date(2024, 1, 2, 3, 4, 5, 0, time.FixedZone("x", 3600))
+	doc := &vexDocument{Context: openVEXContext, Author: "Project Copacetic", Tooling: "Project Copacetic", Version: 1, Timestamp: &ts}
+	id, err := canonicalID(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "https://openvex.dev/docs/public/vex-70c1ac424c51ff179cdc65ef28c7c32df0173f389dd539c871f98039954061a2"; id != want {
+		t.Fatalf("canonicalID = %s, want %s", id, want)
+	}
+	doc.Statements = []vexStatement{{Status: "fixed"}}
+	if _, err := canonicalID(doc); err == nil {
+		t.Fatal("expected error when statements are present")
 	}
 }

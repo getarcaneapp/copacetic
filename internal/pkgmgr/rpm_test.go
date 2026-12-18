@@ -11,19 +11,19 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/mocks"
+	"getarcane.dev/copacetic/internal/mocks/mock"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	"github.com/moby/buildkit/solver/pb"
 	"github.com/opencontainers/go-digest"
 	ocispecs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/mock"
 
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 )
 
 // TestRpmDBTypeString tests the String method of rpmDBType.

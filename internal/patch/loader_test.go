@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/imageloader"
-	"github.com/stretchr/testify/assert"
+	"github.com/go-openapi/testify/v2/assert"
 )
 
 // TestDetectLoaderFromBuildkitAddr tests the detectLoaderFromBuildkitAddr function.

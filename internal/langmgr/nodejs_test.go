@@ -7,8 +7,8 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
+	"github.com/go-openapi/testify/v2/assert"
 	"github.com/moby/buildkit/client/llb"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestValidateNodePackageName(t *testing.T) {

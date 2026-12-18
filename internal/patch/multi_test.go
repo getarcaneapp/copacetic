@@ -15,11 +15,11 @@ import (
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"github.com/distribution/reference"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client"
 	"github.com/opencontainers/go-digest"
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestBuildPatchingPlan(t *testing.T) {

@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/moby/api/types/system"
 	dockerClient "github.com/moby/moby/client"
-	"github.com/stretchr/testify/require"
 )
 
 type infoDockerClient struct {

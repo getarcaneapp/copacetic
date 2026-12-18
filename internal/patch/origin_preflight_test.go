@@ -8,8 +8,8 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/types/unversioned"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client"
-	"github.com/stretchr/testify/require"
 )
 
 const originPreflightPreserved = "preserved"

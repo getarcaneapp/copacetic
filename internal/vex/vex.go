@@ -45,7 +45,7 @@ func TryOutputVexDocument(updates *unversioned.UpdateManifest, pkgType, patchedI
 		if err != nil {
 			return err
 		}
-		return writeVEXDocumentFile(file, doc.ToJSON)
+		return writeVEXDocumentFile(file, doc.writeJSON)
 	default:
 		return fmt.Errorf("unsupported output format %s specified", format)
 	}
@@ -62,7 +62,7 @@ func TryOutputMultiVexDocument(images []ImageUpdates, format, file string) error
 		if err != nil {
 			return err
 		}
-		return writeVEXDocumentFile(file, doc.ToJSON)
+		return writeVEXDocumentFile(file, doc.writeJSON)
 	default:
 		return fmt.Errorf("unsupported output format %s specified", format)
 	}

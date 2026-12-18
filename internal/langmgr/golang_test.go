@@ -9,10 +9,10 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	fstypes "github.com/tonistiigi/fsutil/types"
 	"golang.org/x/mod/modfile"
 )

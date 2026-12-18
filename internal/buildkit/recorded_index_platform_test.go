@@ -6,16 +6,16 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/mocks"
+	"getarcane.dev/copacetic/internal/mocks/mock"
 	"getarcane.dev/copacetic/internal/types"
 	"github.com/containerd/platforms"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client/llb"
 	"github.com/moby/buildkit/client/llb/sourceresolver"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	"github.com/opencontainers/go-digest"
 	specsgo "github.com/opencontainers/image-spec/specs-go"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 type recordedPlatformResolver struct {

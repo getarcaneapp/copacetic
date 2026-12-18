@@ -9,9 +9,9 @@ import (
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/Masterminds/semver"
 	"github.com/moby/buildkit/client/llb"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/semver"
 )
 
 type dotnetManager struct {
@@ -119,8 +119,8 @@ func isValidDotnetVersion(v string) bool {
 // of the first 3 parts if semver parsing fails.
 func isLessThanDotnetVersion(v1, v2 string) bool {
 	// Try standard semver comparison first
-	ver1, err1 := semver.NewVersion(v1)
-	ver2, err2 := semver.NewVersion(v2)
+	ver1, err1 := semver.Parse(v1)
+	ver2, err2 := semver.Parse(v2)
 	if err1 == nil && err2 == nil {
 		return ver1.LessThan(ver2)
 	}

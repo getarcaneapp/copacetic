@@ -8,9 +8,9 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // newDirMode returns the mode os.MkdirAll(path, 0o755) gives a new directory

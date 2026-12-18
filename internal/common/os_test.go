@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/stretchr/testify/assert"
+	"github.com/go-openapi/testify/v2/assert"
 )
 
 func TestGetOSInfo(t *testing.T) {

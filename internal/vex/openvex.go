@@ -9,14 +9,13 @@ import (
 
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/openvex/go-vex/pkg/vex"
 	log "github.com/sirupsen/logrus"
 )
 
 // test seams for time and id generation.
 var (
 	now        = time.Now
-	generateID = func(doc *vex.VEX) (string, error) { return doc.GenerateCanonicalID() }
+	generateID = canonicalID
 )
 
 type OpenVex struct{}
@@ -32,7 +31,7 @@ func (o *OpenVex) CreateVEXDocument(
 	}
 
 	var buf bytes.Buffer
-	if err := doc.ToJSON(&buf); err != nil {
+	if err := doc.writeJSON(&buf); err != nil {
 		return "", err
 	}
 
@@ -43,7 +42,7 @@ func (o *OpenVex) createVEXDocument(
 	updates *unversioned.UpdateManifest,
 	patchedImageName string,
 	pkgType string,
-) (*vex.VEX, error) {
+) (*vexDocument, error) {
 	return o.createMultiVEXDocument([]ImageUpdates{{
 		Updates:          updates,
 		PkgType:          pkgType,
@@ -51,16 +50,16 @@ func (o *OpenVex) createVEXDocument(
 	}})
 }
 
-func (o *OpenVex) createMultiVEXDocument(images []ImageUpdates) (*vex.VEX, error) {
+func (o *OpenVex) createMultiVEXDocument(images []ImageUpdates) (*vexDocument, error) {
 	t := now()
 	// construct a fresh VEX document per invocation (thread-safe, no shared state)
-	doc := &vex.VEX{Metadata: vex.Metadata{
-		Context: vex.Context,
-		Author:  "Project Copacetic",
-		Tooling: "Project Copacetic",
-		Version: 1,
-	}}
-	doc.Timestamp = &t
+	doc := &vexDocument{
+		Context:   openVEXContext,
+		Author:    "Project Copacetic",
+		Tooling:   "Project Copacetic",
+		Version:   1,
+		Timestamp: &t,
+	}
 
 	// set author from environment variable if it exists
 	author := os.Getenv("COPA_VEX_AUTHOR")
@@ -82,14 +81,14 @@ func (o *OpenVex) createMultiVEXDocument(images []ImageUpdates) (*vex.VEX, error
 		totalUpdates += len(image.Updates.OSUpdates) + len(image.Updates.LangUpdates)
 	}
 	initialStatementCapacity := min(totalUpdates, 512)
-	doc.Statements = make([]vex.Statement, 0, initialStatementCapacity)
+	doc.Statements = make([]vexStatement, 0, initialStatementCapacity)
 	statementByVulnerability := make(map[string]int, initialStatementCapacity)
 	seenSubcomponents := make(map[vexSubcomponentKey]struct{}, totalUpdates)
 
 	// helper closure to add a single update (OS or language) to the VEX doc.
 	// Subcomponent de-duplication is per product so the same package can be
 	// listed once under each platform image that fixed the vulnerability.
-	addUpdate := func(imageProduct vex.Product, osPackagePrefix, osPackageQualifierSuffix string, u unversioned.UpdatePackage) {
+	addUpdate := func(imageProduct vexProduct, osPackagePrefix, osPackageQualifierSuffix string, u unversioned.UpdatePackage) {
 		// skip entries without vulnerability IDs; VEX statements represent fixed vulns
 		if u.VulnerabilityID == "" {
 			log.Debugf("skipping update %s: empty vulnerability id for VEX", u.Name)
@@ -122,7 +121,7 @@ func (o *OpenVex) createMultiVEXDocument(images []ImageUpdates) (*vex.VEX, error
 		} else {
 			componentID = osPackagePrefix + u.Name + "@" + purlVersion + osPackageQualifierSuffix
 		}
-		subComponent := vex.Subcomponent{Component: vex.Component{ID: componentID}}
+		subComponent := vexComponent{ID: componentID}
 		key := vexSubcomponentKey{
 			vulnerabilityID: u.VulnerabilityID,
 			productID:       imageProduct.ID,
@@ -145,7 +144,7 @@ func (o *OpenVex) createMultiVEXDocument(images []ImageUpdates) (*vex.VEX, error
 			}
 			if productIndex < 0 {
 				product := imageProduct
-				product.Subcomponents = []vex.Subcomponent{subComponent}
+				product.Subcomponents = []vexComponent{subComponent}
 				products = append(products, product)
 				doc.Statements[statementIndex].Products = products
 				return
@@ -159,10 +158,10 @@ func (o *OpenVex) createMultiVEXDocument(images []ImageUpdates) (*vex.VEX, error
 		// otherwise create new statement. Statements follow first-seen order
 		// across images, and products follow image input order.
 		product := imageProduct
-		product.Subcomponents = []vex.Subcomponent{subComponent}
-		doc.Statements = append(doc.Statements, vex.Statement{
-			Vulnerability: vex.Vulnerability{Name: vex.VulnerabilityID(u.VulnerabilityID), ID: u.VulnerabilityID},
-			Products:      []vex.Product{product},
+		product.Subcomponents = []vexComponent{subComponent}
+		doc.Statements = append(doc.Statements, vexStatement{
+			Vulnerability: vexVulnerability{Name: u.VulnerabilityID, ID: u.VulnerabilityID},
+			Products:      []vexProduct{product},
 			Status:        "fixed",
 		})
 		statementByVulnerability[u.VulnerabilityID] = len(doc.Statements) - 1
@@ -173,11 +172,7 @@ func (o *OpenVex) createMultiVEXDocument(images []ImageUpdates) (*vex.VEX, error
 		if image.Updates == nil {
 			continue
 		}
-		imageProduct := vex.Product{
-			Component: vex.Component{
-				ID: "pkg:oci/" + image.PatchedImageName,
-			},
-		}
+		imageProduct := vexProduct{vexComponent: vexComponent{ID: "pkg:oci/" + image.PatchedImageName}}
 		pt := utils.CanonicalPkgManagerType(image.PkgType) // base OS package manager type (apk, deb, rpm)
 		osPackagePrefix := "pkg:" + pt + "/" + image.Updates.Metadata.OS.Type + "/"
 		osPackageQualifierSuffix := osPackageQualifiers(image.Updates)

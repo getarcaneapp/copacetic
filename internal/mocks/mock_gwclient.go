@@ -7,12 +7,12 @@ import (
 
 	"github.com/tonistiigi/fsutil/types"
 
+	"getarcane.dev/copacetic/internal/mocks/mock"
 	"github.com/moby/buildkit/client/llb"
 	"github.com/moby/buildkit/client/llb/sourceresolver"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	"github.com/moby/buildkit/solver/pb"
 	"github.com/opencontainers/go-digest"
-	"github.com/stretchr/testify/mock"
 )
 
 // Mock for gwclient.Client.

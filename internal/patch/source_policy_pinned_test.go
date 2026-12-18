@@ -3,10 +3,10 @@ package patch
 import (
 	"testing"
 
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/sourcepolicy"
 	policytypes "github.com/moby/buildkit/sourcepolicy/pb"
 	"github.com/opencontainers/go-digest"
-	"github.com/stretchr/testify/require"
 )
 
 // An exact-tag ALLOW after a wildcard DENY authorizes the requested input. Copa

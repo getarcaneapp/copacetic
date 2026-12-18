@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
+	"getarcane.dev/copacetic/internal/mocks/mock"
 	"github.com/distribution/reference"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client"
 	digest "github.com/opencontainers/go-digest"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 
 	"getarcane.dev/copacetic/internal/mocks"
 	"getarcane.dev/copacetic/internal/ocilayout"

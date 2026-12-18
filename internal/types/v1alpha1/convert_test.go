@@ -5,7 +5,7 @@ import (
 
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/stretchr/testify/assert"
+	"github.com/go-openapi/testify/v2/assert"
 )
 
 func TestConvertV1alpha1UpdateManifestToUnversionedUpdateManifest(t *testing.T) {

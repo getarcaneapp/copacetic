@@ -8,12 +8,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Masterminds/semver/v3"
-	"github.com/moby/buildkit/client/llb"
 	"getarcane.dev/copacetic/internal/buildkit"
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
+	"github.com/moby/buildkit/client/llb"
 	log "github.com/sirupsen/logrus"
+	"kit.getarcane.app/semver"
 )
 
 // npm library patching replaces packages in place: the fixed version's tarball is
@@ -111,7 +111,7 @@ type npmReplaceItem struct {
 // npmCompatKey returns the compatibility class of a version: its major version, or
 // "0.<minor>" for 0.x versions. It must match npmCopyInfoJS.
 func npmCompatKey(v string) (string, bool) {
-	sv, err := semver.NewVersion(cleanAndGetFirstVersion(v))
+	sv, err := semver.Parse(cleanAndGetFirstVersion(v))
 	if err != nil {
 		return "", false
 	}

@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/types"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestWrapOCIOutputIndexDropsSourcePatchOrigin(t *testing.T) {

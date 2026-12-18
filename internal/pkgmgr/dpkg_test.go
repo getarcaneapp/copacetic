@@ -16,13 +16,13 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/mocks"
+	"getarcane.dev/copacetic/internal/mocks/mock"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client/llb"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	"github.com/moby/buildkit/solver/pb"
 	ocispecs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 	fstypes "github.com/tonistiigi/fsutil/types"
 
 	"getarcane.dev/copacetic/internal/buildkit"
@@ -1421,9 +1421,9 @@ printf '%s\n' "$*" >> "$INSTALL_LOG"
 	assert.FileExists(t, filepath.Join(downloadDir, "safe.deb"))
 	assert.FileExists(t, filepath.Join(downloadDir, "new-dependency.deb"))
 	assert.FileExists(t, filepath.Join(downloadDir, "tightened-dependency.deb"))
-	assert.NoFileExists(t, filepath.Join(downloadDir, "rejected-only-dependency.deb"))
-	assert.NoFileExists(t, filepath.Join(downloadDir, "downgrade.deb"))
-	assert.NoFileExists(t, filepath.Join(downloadDir, "below-fixed.deb"))
+	assert.FileNotExists(t, filepath.Join(downloadDir, "rejected-only-dependency.deb"))
+	assert.FileNotExists(t, filepath.Join(downloadDir, "downgrade.deb"))
+	assert.FileNotExists(t, filepath.Join(downloadDir, "below-fixed.deb"))
 
 	manifest, err := os.ReadFile(filepath.Join(dpkgRoot, "manifest"))
 	require.NoError(t, err)
@@ -1450,7 +1450,7 @@ printf '%s\n' "$*" >> "$INSTALL_LOG"
 	require.NoError(t, err)
 	assert.Equal(t, bytes.TrimSpace(statusWithDependencies), bytes.TrimSpace(status))
 	assert.Contains(t, string(status), "Status: hold ok installed")
-	assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
+	assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
 	assert.FileExists(t, filepath.Join(dpkgRoot, "bin", "sh"))
 	assert.FileExists(t, filepath.Join(dpkgRoot, "usr", "bin", "apt-get"))
 	assert.FileExists(t, filepath.Join(dpkgRoot, "usr", "bin", "dpkg"))
@@ -1614,15 +1614,15 @@ esac
 	})
 
 	assertFileContent(t, oldKeptPath, "new-kept")
-	assert.NoFileExists(t, obsoletePath)
-	assert.NoFileExists(t, introducedToolPath)
+	assert.FileNotExists(t, obsoletePath)
+	assert.FileNotExists(t, introducedToolPath)
 	placeholderInfo, err := os.Lstat(placeholderToolPath)
 	require.NoError(t, err)
 	assert.True(t, placeholderInfo.Mode()&fs.ModeSymlink != 0)
 	placeholderTarget, err := os.Readlink(placeholderToolPath)
 	require.NoError(t, err)
 	assert.Equal(t, "/bin/sh", placeholderTarget)
-	assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "info"))
+	assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "info"))
 	updatedStatus, err := os.ReadFile(statusPath)
 	require.NoError(t, err)
 	assert.Equal(t, "Package: app\nStatus: install ok installed\nVersion: 2.0\nArchitecture: amd64", strings.TrimSpace(string(updatedStatus)))
@@ -1682,8 +1682,8 @@ func TestAptGetDownloadScriptRejectsDirectLifecyclePackageBeforeTargetMutation(t
 			assertFileContent(t, manifestPath, "original-manifest")
 			assertFileContent(t, statusPath, "Package: dpkg\nStatus: install ok installed\nVersion: 1.0\nArchitecture: amd64\n")
 			assertFileContent(t, sentinelPath, "application-data")
-			assert.NoFileExists(t, toolMarker)
-			assert.NoFileExists(t, finalizeMarker)
+			assert.FileNotExists(t, toolMarker)
+			assert.FileNotExists(t, finalizeMarker)
 
 			manifestInfo, statErr := os.Stat(manifestPath)
 			require.NoError(t, statErr)
@@ -1865,15 +1865,15 @@ esac
 
 	assertFileContent(t, filepath.Join(dpkgRoot, "usr", "lib", "app"), "new-app")
 	assertFileContent(t, filepath.Join(dpkgRoot, "bin", "sh"), "application-owned-shell")
-	assert.NoFileExists(t, filepath.Join(dpkgRoot, "bin", "dash"))
+	assert.FileNotExists(t, filepath.Join(dpkgRoot, "bin", "dash"))
 	updatedStatus, err := os.ReadFile(statusPath)
 	require.NoError(t, err)
 	parsedStatus, err := parseDPKGStatus(updatedStatus)
 	require.NoError(t, err)
 	assert.Equal(t, "2.0", parsedStatus.packages["app:amd64"])
 	assert.Equal(t, "1.0", parsedStatus.packages["dash:amd64"])
-	assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "info"))
-	assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "triggers"))
+	assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "info"))
+	assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "triggers"))
 
 	manifest, err := os.ReadFile(filepath.Join(dpkgRoot, "manifest"))
 	require.NoError(t, err)
@@ -2515,10 +2515,10 @@ fi
 	require.Error(t, err)
 	assert.Contains(t, string(output), "downloaded package dependency:amd64 version 2.0 is lower than installed version 3.0")
 	assert.Contains(t, string(output), "unsafe package dependency:amd64 is part of the resolved dependency closure")
-	assert.NoFileExists(t, filepath.Join(downloadDir, "dependency.deb"))
-	assert.NoFileExists(t, finalizeMarker)
-	assert.NoFileExists(t, dpkgMarker)
-	assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
+	assert.FileNotExists(t, filepath.Join(downloadDir, "dependency.deb"))
+	assert.FileNotExists(t, finalizeMarker)
+	assert.FileNotExists(t, dpkgMarker)
+	assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
 	actualStatus, readErr := os.ReadFile(filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status"))
 	require.NoError(t, readErr)
 	assert.Equal(t, status, actualStatus)
@@ -2583,9 +2583,9 @@ esac
 	require.Error(t, err)
 	assert.Contains(t, string(output), "unmet dependency: base-files depends on missing-runtime")
 	assert.Contains(t, string(output), "failed to resolve and download the selected package dependency closure")
-	assert.NoFileExists(t, finalizeMarker)
-	assert.NoFileExists(t, dpkgMarker)
-	assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
+	assert.FileNotExists(t, finalizeMarker)
+	assert.FileNotExists(t, dpkgMarker)
+	assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
 	status, readErr := os.ReadFile(filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status"))
 	require.NoError(t, readErr)
 	assert.Equal(t, fullDPKGStatus, status)
@@ -2804,8 +2804,8 @@ esac
 			if tc.wantError != "" {
 				require.Error(t, err)
 				assert.Contains(t, string(output), tc.wantError)
-				assert.NoFileExists(t, installLog, "invalid Debconf state must be rejected before package installation")
-				assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
+				assert.FileNotExists(t, installLog, "invalid Debconf state must be rejected before package installation")
+				assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d"))
 				return
 			}
 			require.NoError(t, err, "%s", output)
@@ -2814,7 +2814,7 @@ esac
 			require.NoError(t, err)
 			assert.Contains(t, string(aptCalls), "download --no-install-recommends -- safe")
 			assert.NotContains(t, string(aptCalls), " install ")
-			assert.NoFileExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status"))
+			assert.FileNotExists(t, filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status"))
 			updatedStatus, err := os.ReadFile(filepath.Join(dpkgRoot, "var", "lib", "dpkg", "status.d", "encoded-safe"))
 			require.NoError(t, err)
 			assert.Contains(t, string(updatedStatus), "Version: 2.0")
@@ -2827,10 +2827,10 @@ esac
 				databases, readErr := os.ReadFile(debconfLog)
 				require.NoError(t, readErr)
 				assert.Len(t, strings.Fields(string(databases)), 2, "Debconf needs persistent configuration and template databases during installation")
-				assert.NoDirExists(t, filepath.Join(dpkgRoot, "var", "cache", "debconf"))
+				assert.DirNotExists(t, filepath.Join(dpkgRoot, "var", "cache", "debconf"))
 			} else {
 				assertFileContent(t, filepath.Join(dpkgRoot, tc.configPath), configContents)
-				assert.NoFileExists(t, debconfLog, "existing Debconf configuration must not be replaced")
+				assert.FileNotExists(t, debconfLog, "existing Debconf configuration must not be replaced")
 			}
 		})
 	}
@@ -2883,7 +2883,7 @@ func TestDPKGProbeScriptDoesNotExecuteTargetTools(t *testing.T) {
 	copiedStatus, err := os.ReadFile(copiedStatusPath)
 	assert.NoError(t, err)
 	assert.Equal(t, fullDPKGStatus, copiedStatus)
-	assert.NoFileExists(t, markerPath, "the probe must not execute target apt/dpkg/shell utilities")
+	assert.FileNotExists(t, markerPath, "the probe must not execute target apt/dpkg/shell utilities")
 }
 
 func TestDPKGProbeScriptEnumeratesStatusDirectoryNamesNULSafely(t *testing.T) {
@@ -3021,7 +3021,7 @@ func TestFinalizeDPKGStatusScript(t *testing.T) {
 		entries, err := os.ReadDir(dpkgDir)
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"status"}, directoryEntryNames(entries))
-		assert.NoDirExists(t, filepath.Join(dpkgDir, "status.d"))
+		assert.DirNotExists(t, filepath.Join(dpkgDir, "status.d"))
 	})
 
 	t.Run("status directory behavior is preserved", func(t *testing.T) {
@@ -3041,7 +3041,7 @@ func TestFinalizeDPKGStatusScript(t *testing.T) {
 		entries, err := os.ReadDir(dpkgDir)
 		assert.NoError(t, err)
 		assert.Equal(t, []string{"status.d"}, directoryEntryNames(entries))
-		assert.NoFileExists(t, filepath.Join(dpkgDir, "status"))
+		assert.FileNotExists(t, filepath.Join(dpkgDir, "status"))
 
 		statusdEntries, err := os.ReadDir(filepath.Join(dpkgDir, "status.d"))
 		assert.NoError(t, err)

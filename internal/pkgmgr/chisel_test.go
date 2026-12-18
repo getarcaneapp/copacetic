@@ -25,9 +25,9 @@ import (
 	copachisel "getarcane.dev/copacetic/internal/chisel"
 	"getarcane.dev/copacetic/internal/mocks"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
+	"getarcane.dev/copacetic/internal/mocks/mock"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 )
 
 func TestChiselStateExtractionLimits(t *testing.T) {
@@ -417,8 +417,8 @@ func TestGitChiselReleaseCloneScriptResolvesPinnedRevisions(t *testing.T) {
 			releaseDir, revision := executeGitReleaseCloneScript(t, repository, test.revision, 100, 1<<20)
 			assert.Equal(t, commit, revision)
 			assert.FileExists(t, filepath.Join(releaseDir, "slices", "base.yaml"))
-			assert.NoDirExists(t, filepath.Join(releaseDir, ".git"))
-			assert.NoFileExists(t, filepath.Join(filepath.Dir(releaseDir), "home", ".gitconfig"))
+			assert.DirNotExists(t, filepath.Join(releaseDir, ".git"))
+			assert.FileNotExists(t, filepath.Join(filepath.Dir(releaseDir), "home", ".gitconfig"))
 		})
 	}
 }
@@ -598,7 +598,7 @@ func TestGitChiselReleaseCloneScriptDoesNotInvokeConfiguredCredentialHelpers(t *
 		"GIT_CONFIG_SYSTEM="+systemConfig,
 	)
 	require.Error(t, err)
-	assert.NoFileExists(t, marker)
+	assert.FileNotExists(t, marker)
 }
 
 func TestGitChiselReleaseCloneScriptRejectsUnsafeSymlinks(t *testing.T) {

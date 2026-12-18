@@ -131,7 +131,7 @@ func TestWriteVEXDocumentFilePreservesExistingFileMode(t *testing.T) {
 	dir := t.TempDir()
 	outputPath := filepath.Join(dir, "vex.json")
 	const existingMode = 0o640
-	if err := os.WriteFile(outputPath, []byte(existingVEXContent), existingMode); err != nil {
+	if err := os.WriteFile(outputPath, []byte(existingVEXContent), existingMode); err != nil { //nolint:gosec // test needs a non-default mode to verify it is preserved
 		t.Fatalf("failed to seed output file: %v", err)
 	}
 

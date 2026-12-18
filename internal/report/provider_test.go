@@ -6,7 +6,7 @@ import (
 
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
-	"github.com/stretchr/testify/assert"
+	"github.com/go-openapi/testify/v2/assert"
 )
 
 // TestDummyProvider tests the TryParseScanReport function with dummy provider & different scan report files.

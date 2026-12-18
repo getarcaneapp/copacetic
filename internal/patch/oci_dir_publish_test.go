@@ -7,13 +7,13 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/moby/buildkit/client"
-	"github.com/opencontainers/go-digest"
 	"getarcane.dev/copacetic/internal/ocilayout"
 	"getarcane.dev/copacetic/internal/types"
 	"getarcane.dev/copacetic/internal/types/unversioned"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
+	"github.com/moby/buildkit/client"
+	"github.com/opencontainers/go-digest"
 )
 
 // A named multi-platform --oci-dir export is published atomically only to a
@@ -47,7 +47,7 @@ func TestCheckOCIDir(t *testing.T) {
 			got, err := checkOCIDir(&tc.opts)
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
-			assert.NoDirExists(t, output, "the check must not create --oci-dir")
+			assert.DirNotExists(t, output, "the check must not create --oci-dir")
 			entries, err := os.ReadDir(root)
 			require.NoError(t, err)
 			assert.Len(t, entries, 2, "the check must remove its probe")
@@ -95,7 +95,7 @@ func TestMultiPlatformPatchRejectsInvalidOCIDirBeforePatching(t *testing.T) {
 			require.ErrorContains(t, err, "invalid OCI layout output directory")
 		})
 	}
-	assert.NoDirExists(t, filepath.Join(cwd, "x"))
+	assert.DirNotExists(t, filepath.Join(cwd, "x"))
 }
 
 // The layout-input export options are unchanged: always atomic.

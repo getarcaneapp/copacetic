@@ -9,6 +9,12 @@ import (
 	"strings"
 	"testing"
 
+	"getarcane.dev/copacetic/internal/mocks"
+	"getarcane.dev/copacetic/internal/mocks/mock"
+	"getarcane.dev/copacetic/internal/ocilayout"
+	"getarcane.dev/copacetic/internal/types"
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/client"
 	"github.com/moby/buildkit/client/llb"
 	exptypes "github.com/moby/buildkit/exporter/containerimage/exptypes"
@@ -17,12 +23,6 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/opencontainers/image-spec/specs-go"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"getarcane.dev/copacetic/internal/mocks"
-	"getarcane.dev/copacetic/internal/ocilayout"
-	"getarcane.dev/copacetic/internal/types"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
-	"github.com/stretchr/testify/require"
 )
 
 // fakeOCIExport describes the OCI layout tar that a fake BuildKit OCI exporter
@@ -270,7 +270,7 @@ func assertOCIExportNotPublished(t *testing.T, output string, err error) {
 
 func assertOCIOutputAbsent(t *testing.T, output string) {
 	t.Helper()
-	assert.NoDirExists(t, output)
+	assert.DirNotExists(t, output)
 	staged, globErr := filepath.Glob(filepath.Join(filepath.Dir(output), ".copa-oci-output-*"))
 	require.NoError(t, globErr)
 	assert.Empty(t, staged, "the staging directory must be removed")
@@ -482,7 +482,7 @@ func TestOCIExportRejectsUnplaceableResults(t *testing.T) {
 				OCILayoutExportOptions{Atomic: true, OutputReference: "registry.invalid/output:patched", BuildkitOpts: &Opts{Addr: "tcp://127.0.0.1:1"}},
 			)
 			require.ErrorContains(t, err, tc.wantErr)
-			assert.NoDirExists(t, output)
+			assert.DirNotExists(t, output)
 		})
 	}
 }

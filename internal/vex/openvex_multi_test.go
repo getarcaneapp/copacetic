@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	openvex "github.com/openvex/go-vex/pkg/vex"
-
 	"getarcane.dev/copacetic/internal/types/unversioned"
 	"getarcane.dev/copacetic/internal/utils"
 )
@@ -218,7 +216,7 @@ func TestCreateVEXDocumentMatchesSingleImageMultiDocument(t *testing.T) {
 		t.Fatalf("createMultiVEXDocument() error = %v", err)
 	}
 	var buf bytes.Buffer
-	if err := doc.ToJSON(&buf); err != nil {
+	if err := doc.writeJSON(&buf); err != nil {
 		t.Fatalf("ToJSON() error = %v", err)
 	}
 	if !jsonEqual(gotSingle, buf.String()) {
@@ -315,7 +313,7 @@ type expectedProduct struct {
 	subcomponents []string
 }
 
-func assertStatements(t *testing.T, doc *openvex.VEX, want []expectedStatement) {
+func assertStatements(t *testing.T, doc *vexDocument, want []expectedStatement) {
 	t.Helper()
 	if doc == nil {
 		t.Fatal("document is nil")
@@ -351,7 +349,7 @@ func assertStatements(t *testing.T, doc *openvex.VEX, want []expectedStatement) 
 	}
 }
 
-func subcomponentIDs(product openvex.Product) []string {
+func subcomponentIDs(product vexProduct) []string {
 	ids := make([]string, len(product.Subcomponents))
 	for i, sub := range product.Subcomponents {
 		ids[i] = sub.ID
@@ -394,7 +392,7 @@ func stubVEXIdentity(t *testing.T, ts time.Time, id string) func() {
 	prevNow := now
 	prevID := generateID
 	now = func() time.Time { return ts }
-	generateID = func(_ *openvex.VEX) (string, error) { return id, nil }
+	generateID = func(_ *vexDocument) (string, error) { return id, nil }
 	return func() {
 		now = prevNow
 		generateID = prevID

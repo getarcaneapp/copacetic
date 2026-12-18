@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/go-openapi/testify/v2/assert"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/moby/buildkit/solver/pb"
 	"github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // Open must reject an index or manifest that does not declare the version or
@@ -142,7 +142,7 @@ func TestCopyBlobCanceledAfterCopyIsNotPublished(t *testing.T) {
 	ctx := cancelAfterCopyContext{Context: t.Context(), dir: dir, destination: destination, size: desc.Size}
 	err = source.copyBlob(ctx, output, &desc, copied)
 	require.ErrorIs(t, err, context.Canceled)
-	assert.NoFileExists(t, destination)
+	assert.FileNotExists(t, destination)
 	assert.Empty(t, copied)
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)

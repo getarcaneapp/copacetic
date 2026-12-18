@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"getarcane.dev/copacetic/internal/buildkit"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/opencontainers/go-digest"
-	"github.com/stretchr/testify/require"
 )
 
 // Multi-platform children record the supplied locator in BaseImage, except a

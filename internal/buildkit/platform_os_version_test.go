@@ -3,11 +3,11 @@ package buildkit
 import (
 	"testing"
 
+	"github.com/go-openapi/testify/v2/require"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	v1types "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/require"
 )
 
 // Linux indexes can record an informational os.version, for example Azure

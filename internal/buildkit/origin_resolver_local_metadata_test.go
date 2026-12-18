@@ -6,10 +6,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/go-openapi/testify/v2/require"
 	gwclient "github.com/moby/buildkit/frontend/gateway/client"
 	"github.com/opencontainers/go-digest"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/require"
 )
 
 func TestGatewaySourceBlobPrefersOriginalLocalMetadata(t *testing.T) {

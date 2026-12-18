@@ -14,6 +14,7 @@ import (
 
 	"getarcane.dev/copacetic/internal/types"
 	"github.com/distribution/reference"
+	"github.com/go-openapi/testify/v2/require"
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/registry"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
@@ -23,7 +24,6 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	remoteTypes "github.com/google/go-containerregistry/pkg/v1/types"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -169,7 +169,7 @@ func TestImageOperationsCancellation(t *testing.T) {
 			output := filepath.Join(t.TempDir(), "layout")
 			requireCanceledImageOperation(t, started, release, func(ctx context.Context) error { return runCancelableImageOperation(ctx, tc.operation, input, output) })
 			if tc.operation == "export" {
-				require.NoFileExists(t, filepath.Join(output, "index.json"))
+				require.FileNotExists(t, filepath.Join(output, "index.json"))
 			}
 		})
 	}
@@ -207,7 +207,7 @@ func TestImageOperationsExpiredContext(t *testing.T) {
 				defer cancel()
 				output := filepath.Join(t.TempDir(), "layout")
 				require.ErrorIs(t, runCancelableImageOperation(ctx, operation, "example.invalid/app:latest", output), want)
-				require.NoDirExists(t, output)
+				require.DirNotExists(t, output)
 			})
 		}
 	}
@@ -274,7 +274,7 @@ func TestImageContentCancellation(t *testing.T) {
 			requireCanceledImageOperation(t, started, release, func(ctx context.Context) error {
 				return runCancelableImageOperation(ctx, operation, ref.String(), output)
 			})
-			require.NoFileExists(t, filepath.Join(output, "index.json"))
+			require.FileNotExists(t, filepath.Join(output, "index.json"))
 		})
 	}
 }
